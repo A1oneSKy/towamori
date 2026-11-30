@@ -13,6 +13,8 @@ Linux サーバーの CPU・メモリ・ディスク・ネットワークを [To
 
 ## インストール
 
+コンソールはホスティング済みです。先に[アカウントを作成](https://app.towamori.com/signup)してください（3 台まで無料）。
+
 1. サーバーで実行します（systemd を使う Linux、amd64 / arm64）：
 
    ```sh

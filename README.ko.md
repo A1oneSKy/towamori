@@ -13,6 +13,8 @@ Linux 서버의 CPU, 메모리, 디스크, 네트워크를 [Towamori](https://to
 
 ## 설치
 
+콘솔은 호스팅 서비스입니다. 먼저 [계정을 만드세요](https://app.towamori.com/signup)(서버 3대까지 무료).
+
 1. 서버에서 실행합니다 (systemd를 쓰는 Linux, amd64 / arm64):
 
    ```sh

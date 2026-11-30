@@ -13,6 +13,8 @@ Sends a Linux server's CPU, memory, disk and network to [Towamori](https://towam
 
 ## Install
 
+The console is hosted for you: [create an account](https://app.towamori.com/signup) first (free for up to 3 servers).
+
 1. Run this on the server (Linux with systemd, amd64 or arm64):
 
    ```sh

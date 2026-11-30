@@ -13,6 +13,8 @@
 
 ## 安装
 
+控制台是托管好的：先[注册一个账号](https://app.towamori.com/signup)（3 台以内免费）。
+
 1. 在服务器上运行（带 systemd 的 Linux，amd64 或 arm64）：
 
    ```sh
