@@ -16,6 +16,9 @@ DynamicUser=yes
 # A place the throwaway user may write: updated builds the console asked for (see internal/update).
 StateDirectory=towamori
 StateDirectoryMode=0700
+# systemd 257 and newer do not let a service run programs from that folder. There, uncomment
+# this line so that the console can update the agent (install.sh does it for you).
+#ExecPaths=/var/lib/private/towamori
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=

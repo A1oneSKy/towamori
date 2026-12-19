@@ -433,3 +433,62 @@ func TestFailedUpdateGoesBackToThePreviousBuild(t *testing.T) {
 		t.Errorf("files in bin/: %v", entries)
 	}
 }
+
+// systemd 257 and newer mount a DynamicUser service's state folder noexec: a
+// download would be verified, installed and then refused. The agent must say
+// that it cannot update itself instead, and must not hold it against the build.
+func TestStateFolderThatCannotRunPrograms(t *testing.T) {
+	r := newRelease(t, "0.3.0")
+	srv := r.server(t)
+	ctx := context.Background()
+
+	u, e := updater(t, r, "0.2.0")
+	if !u.Supported() {
+		t.Fatal("an ordinary folder is not supported")
+	}
+	if err := u.Apply(ctx, "0.3.0", srv.URL+"/dl"); err != nil {
+		t.Fatal(err)
+	}
+	e.n = 0
+	staged := u.load()
+
+	real := runnable
+	defer func() { runnable = real }()
+	runnable = func(string) bool { return false }
+
+	if u.Supported() {
+		t.Error("Supported although programs in the folder cannot run")
+	}
+	for i := 0; i < maxAttempts+1; i++ {
+		u.Relaunch()
+	}
+	if st := u.load(); e.n != 0 || st.Version != staged.Version || st.Attempts != 0 || len(st.Failed) != 0 || st.LastError != "" {
+		t.Errorf("exec=%d, state %+v; want it left as it was", e.n, st)
+	}
+	if err := u.Apply(ctx, "0.3.0", srv.URL+"/dl"); err == nil || e.n != 0 {
+		t.Errorf("applied anyway: err=%v exec=%d", err, e.n)
+	}
+
+	// Once the folder allows it, the same build starts.
+	runnable = real
+	u.Relaunch()
+	if e.n != 1 {
+		t.Errorf("exec=%d after the folder was fixed, want 1", e.n)
+	}
+	entries, _ := os.ReadDir(u.binDir())
+	if len(entries) != 2 {
+		t.Errorf("probe files left in bin/: %v", entries)
+	}
+}
+
+func TestRunnable(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "x")
+	os.WriteFile(p, []byte("x"), 0o600)
+	if runnable(p) {
+		t.Error("a file without the execute bit is said to be runnable")
+	}
+	os.Chmod(p, 0o700)
+	if !runnable(p) {
+		t.Error("an executable file is said not to be runnable")
+	}
+}

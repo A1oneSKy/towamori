@@ -140,6 +140,9 @@ DynamicUser=yes
 # A place the throwaway user may write: updated builds the console asked for (see internal/update).
 StateDirectory=towamori
 StateDirectoryMode=0700
+# systemd 257 and newer do not let a service run programs from that folder; install.sh
+# uncomments this line there so that the console can update the agent.
+#ExecPaths=/var/lib/private/towamori
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=
@@ -167,6 +170,10 @@ MemoryMax=64M
 [Install]
 WantedBy=multi-user.target
 UNIT_EOF
+SYSTEMD="$(systemctl --version | sed -n '1s/^systemd \([0-9][0-9]*\).*/\1/p')"
+if [ "${SYSTEMD:-0}" -ge 257 ]; then
+  sed -i 's/^#ExecPaths=/ExecPaths=/' "$UNIT"
+fi
 
 systemctl daemon-reload
 systemctl enable towamori-agent >/dev/null 2>&1

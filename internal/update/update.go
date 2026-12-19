@@ -76,7 +76,7 @@ func StateDirFromEnv(getenv func(string) string) string {
 }
 
 // Supported reports whether this agent can update itself: it has a folder it
-// may write to, a release key, and is a release build.
+// may write to and run programs from, a release key, and is a release build.
 func (u *Updater) Supported() bool {
 	if u == nil || u.StateDir == "" || len(u.Key) == 0 || !ValidVersion(u.Current) {
 		return false
@@ -84,13 +84,39 @@ func (u *Updater) Supported() bool {
 	if err := os.MkdirAll(u.binDir(), 0o755); err != nil {
 		return false
 	}
-	f, err := os.CreateTemp(u.binDir(), ".probe-*")
+	ok, err := u.canRun()
 	if err != nil {
 		return false
 	}
-	f.Close()
-	os.Remove(f.Name())
-	return true
+	if !ok {
+		u.logf("update: this system does not let programs in %s run, so the console cannot update this agent; run the install command again to fix that", u.binDir())
+	}
+	return ok
+}
+
+// canRun reports whether a program put in the state folder could be started.
+// systemd 257 and newer mount a DynamicUser service's state folder noexec
+// unless the unit has ExecPaths= for it (install.sh adds that); a download
+// would then be installed and refused at the very last step.
+func (u *Updater) canRun() (bool, error) {
+	f, err := os.CreateTemp(u.binDir(), ".probe-*")
+	if err != nil {
+		return false, err
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	if err := f.Chmod(0o700); err != nil {
+		return false, err
+	}
+	return runnable(f.Name()), nil
+}
+
+// runnable asks the kernel whether this process may execute path. The answer
+// takes a noexec mount into account. A variable so that tests can stand in
+// for such a mount.
+var runnable = func(path string) bool {
+	const xOK = 1
+	return syscall.Access(path, xOK) == nil
 }
 
 func (u *Updater) binDir() string    { return filepath.Join(u.StateDir, "bin") }
@@ -271,6 +297,11 @@ func (u *Updater) Relaunch() {
 	for round := 0; round < 2; round++ {
 		st := u.load()
 		if st.Version == "" {
+			return
+		}
+		if ok, err := u.canRun(); err == nil && !ok {
+			// Not the build's fault: do not count it as a failed start.
+			u.logf("update: cannot run %s from %s; running %s instead", st.Version, u.binDir(), u.Current)
 			return
 		}
 		if !Newer(st.Version, u.Current) {

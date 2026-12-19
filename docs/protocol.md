@@ -200,7 +200,9 @@ link locations, and it is guarded three ways: it happens only after the owner pr
 server in the console, only an agent that said `"self_update": true` in its hello is ever asked, and the
 agent installs nothing that is not signed by Towamori's release key, which is built into it
 ([`internal/update/statement.go`](../internal/update/statement.go)). `TOWAMORI_UPDATE=off` (or `-update off`)
-makes the agent say `"self_update": false`, and it then ignores offers.
+makes the agent say `"self_update": false`, and it then ignores offers. It says the same when it has no state
+directory, or when the system does not let programs in it run (systemd 257 and newer, unless the unit has
+`ExecPaths=` for it, which `install.sh` adds).
 
 **Offer.** The response to a report may carry
 

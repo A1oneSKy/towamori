@@ -28,6 +28,15 @@ func TestInstallScriptUnitMatchesUnitFile(t *testing.T) {
 	if got, want := directives(embedded), directives(string(unit)); got != want {
 		t.Errorf("install.sh unit differs from systemd/towamori-agent.service\n--- install.sh\n%s\n--- unit file\n%s", got, want)
 	}
+	// On systemd 257 and newer the script turns this comment into a setting.
+	for name, text := range map[string]string{"install.sh": embedded, "the unit file": string(unit)} {
+		if strings.Count(text, "\n#ExecPaths=/var/lib/private/towamori\n") != 1 {
+			t.Errorf("%s lacks the commented-out ExecPaths line", name)
+		}
+	}
+	if !strings.Contains(s[end:], `sed -i 's/^#ExecPaths=/ExecPaths=/' "$UNIT"`) {
+		t.Error("install.sh does not turn on ExecPaths after writing the unit")
+	}
 }
 
 // directives drops comments and blank lines.
